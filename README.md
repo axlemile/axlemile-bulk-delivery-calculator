@@ -1,6 +1,6 @@
 # AxleMile Bulk Delivery Calculator for WordPress & WooCommerce
 
-Native WooCommerce Shipping Zones live US road-mile rates, automatic multi-truck payload/bed-volume/separate-material splits, and click-to-drop driveway pin maps for bulk material yards (mulch, gravel, stone, topsoil, sand, firewood, sod, lumber, propane, equipment rental, and roll-off dumpsters).
+Native WooCommerce Shipping Zones live US road-mile rates, automatic multi-truck payload/bed-volume/separate-material splits, and click-to-drop driveway pin maps for bulk material yards (mulch, gravel, stone, topsoil, sand, firewood, sod, and lumber).
 
 - **License:** GPLv2 or later (`LICENSE`)
 - **Current Version:** `1.2.1`
@@ -11,16 +11,16 @@ Native WooCommerce Shipping Zones live US road-mile rates, automatic multi-truck
 
 ## What It Does
 
-1. **Native WooCommerce Shipping Method (`axlemile_delivery`)**
-   - Adds **AxleMile Heavy Delivery** inside WooCommerce -> Settings -> Shipping -> Shipping Zones.
-   - Quotes real US road-mile distance from your yard ZIP to the customer's shipping address at checkout.
-   - Automatically selects the right truck and splits overweight, over-volume, or mixed-material carts across multiple dump-truck trips (for example, keeping 6 cu yd bark mulch and 10 tons #57 crushed stone in separate beds instead of mixing them).
-   - Supports per-product bulk metadata (`_axm_lbs_per_unit`, `_axm_cuyd_per_unit`, `_axm_material_group`, `_axm_unload_surcharge`) right on the WooCommerce Product Data -> Shipping tab.
+1. **Native WooCommerce Shipping Method (`axlemile_bulk_delivery`)**
+   - Adds **AxleMile Bulk Dump-Truck Delivery** inside WooCommerce -> Settings -> Shipping -> Shipping Zones.
+   - Quotes real US road-mile distance from your yard ZIP to the customer's shipping address at checkout via AxleMile Cloud (`/api/wp/rate`, 5-minute transient cache).
+   - Automatically selects the lowest-cost legal truck (or displays all eligible fleet trucks when `show_all_trucks` is enabled) and splits overweight, over-volume, or mixed-material carts across multiple dump-truck trips (for example, keeping 6 cu yd bark mulch and 10 tons #57 crushed stone in separate beds instead of mixing them).
+   - Supports per-product bulk configuration on WooCommerce Product Data -> Shipping (`_axlemile_show_calc`, `_axlemile_material_id`, `_axlemile_wc_unit` for `ton` / `cu_yd` / `cord`, and `_axlemile_wc_qty_per_item`).
 
 2. **Click-to-Drop Driveway Pin Map (Classic + Checkout Blocks)**
    - Ships with bundled **Leaflet 1.9.4** (zero external JS/CSS CDNs).
-   - Customers click their exact driveway, gravel pad, or jobsite drop spot at checkout.
-   - Coordinates (`lat, lng`) and dump-off instructions save directly to HPOS order meta and show in an **AxleMile Heavy Delivery Dispatch** meta box inside WooCommerce Orders (with one-click Google Maps + Apple Maps driver navigation links).
+   - Customers click their exact driveway, gravel pad, or jobsite drop spot at checkout and add optional unload notes.
+   - Coordinates and delivery details save directly to HPOS order metadata (`_axlemile_drop_lat`, `_axlemile_drop_lng`, `_axlemile_drop_notes`, `_axlemile_truck_summary`, plus line-item shipping keys `_axlemile_truck`, `_axlemile_truck_id`, `_axlemile_trips`, `_axlemile_distance_miles`, `_axlemile_weight_lbs`, `_axlemile_cubic_yards`, `_axlemile_split_reason`, `_axlemile_origin_yard`) and render in an **AxleMile Dump-Pin & Truck Dispatch** order meta box with a one-click **Open Drop Pin in Google Maps** link.
 
 3. **Free Standalone WordPress Calculator (`[axlemile_calculator]` & Gutenberg Block)**
    - Works standalone on any WordPress page with zero WooCommerce dependency and zero cloud account required.
@@ -29,13 +29,13 @@ Native WooCommerce Shipping Zones live US road-mile rates, automatic multi-truck
 ## Installation
 
 ### Option 1: WordPress Admin Upload
-1. Download `axlemile-bulk-delivery-calculator-1.2.1.zip` from the [latest release](https://www.axlemile.com/downloads/axlemile-bulk-delivery-calculator.zip) (or GitHub Releases).
+1. Download `axlemile-bulk-delivery-calculator-1.2.1.zip` from [GitHub Releases](https://github.com/axlemile/axlemile-bulk-delivery-calculator/releases/tag/v1.2.1) or [axlemile.com/wordpress](https://www.axlemile.com/wordpress).
 2. In WordPress Admin, go to **Plugins -> Add New -> Upload Plugin** and activate.
-3. For WooCommerce live checkout rates, paste your AxleMile Cloud API key under **Settings -> AxleMile Delivery** and click **Sync Yard & Fleet**, then add **AxleMile Heavy Delivery** to a WooCommerce Shipping Zone.
+3. For WooCommerce live checkout rates, paste your AxleMile Cloud API key under **Settings -> AxleMile Delivery** and click **Sync Yard & Fleet**, then add **AxleMile Bulk Dump-Truck Delivery** to a WooCommerce Shipping Zone.
 
 ### Option 2: WP-CLI
 ```bash
-wp plugin install https://www.axlemile.com/downloads/axlemile-bulk-delivery-calculator.zip --activate
+wp plugin install https://github.com/axlemile/axlemile-bulk-delivery-calculator/releases/download/v1.2.1/axlemile-bulk-delivery-calculator-1.2.1.zip --activate
 ```
 
 Automatic in-dashboard plugin updates are powered by `YahnisElsts/plugin-update-checker` pointing to `https://www.axlemile.com/api/plugin/update.json`.
@@ -44,10 +44,10 @@ Automatic in-dashboard plugin updates are powered by `YahnisElsts/plugin-update-
 
 - `axlemile-bulk-delivery-calculator/` - Ready-to-install WordPress plugin directory (zero build step, 100% local assets).
   - `includes/class-axlemile-calculator.php` - Pure PHP bulk density, tonnage, cubic-yard, and multi-truck split calculator.
-  - `includes/class-axlemile-wc-shipping.php` - Native `WC_Shipping_Method` for WooCommerce Shipping Zones.
-  - `includes/class-axlemile-woocommerce.php` - WooCommerce integration, product shipping fields, and HPOS order meta box.
-  - `includes/class-axlemile-droppin.php` - WooCommerce Checkout Blocks (`StoreEndpoint` / `IntegrationInterface`) + Classic Checkout interactive Leaflet driveway pin & dump instructions.
-  - `includes/class-axlemile-cloud.php` - Authenticated HTTPS client for `/api/wp/config`, `/api/wp/rate`, and `/api/wp/ticket`.
+  - `includes/class-axlemile-wc-shipping.php` - Native `WC_Shipping_Method` (`axlemile_bulk_delivery`) for WooCommerce Shipping Zones.
+  - `includes/class-axlemile-woocommerce.php` - WooCommerce integration, product shipping fields (`_axlemile_material_id`, `_axlemile_wc_unit`, `_axlemile_wc_qty_per_item`), and product-page calculator toggle (`_axlemile_show_calc`).
+  - `includes/class-axlemile-droppin.php` - WooCommerce Checkout Blocks (`StoreEndpoint` / `IntegrationInterface`) + Classic Checkout interactive Leaflet driveway pin, unload notes, and HPOS order meta box with Google Maps driver link.
+  - `includes/class-axlemile-cloud.php` - Authenticated HTTPS client for `/api/wp/config`, `/api/wp/rate`, and `/api/wp/ticket` (with `_axlemile_cloud_synced` order flag).
   - `includes/class-axlemile-settings.php` & `includes/class-axlemile-ajax.php` - WordPress admin settings, yard sync, and shortcode AJAX handlers.
   - `assets/` - Bundled Leaflet 1.9.4 + front-end checkout/calculator JS & CSS (`assets/axlemile-droppin.js` for Classic & Checkout Blocks).
 - `tests/` - Automated PHP and JavaScript test suites (181 assertions):
