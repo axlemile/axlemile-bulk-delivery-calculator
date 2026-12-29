@@ -7,7 +7,7 @@ Native WooCommerce Shipping Zones live US road-mile rates, automatic multi-truck
 - **Compatibility:** WordPress 6.0+ (tested up to 7.2), WooCommerce 8.0+ (tested up to 11.4.1), PHP 7.4+, **HPOS** (`custom_order_tables`) + **Checkout Blocks** + **Classic Checkout**
 - **Try it live in your browser (1 click, zero install):** [Launch WooCommerce Playground Sandbox](https://playground.wordpress.net/?blueprint-url=https%3A%2F%2Fwww.axlemile.com%2Fplayground-blueprint.json)
 - **60-second product walkthrough:** [Watch on YouTube](https://youtu.be/RSmpekhEf0Y)
-- **Plugin home & pricing:** [axlemile.com/wordpress](https://www.axlemile.com/wordpress) ($0/mo standalone shortcode calculator; $49/mo Starter / $99/mo Pro for live WooCommerce Cloud checkout rates, 0% per-order fees, $0/mo off-season pause, 60-day free trial with no credit card)
+- **Plugin home & pricing:** [axlemile.com/wordpress](https://www.axlemile.com/wordpress) ($0/mo standalone shortcode calculator; $490/yr Starter / $990/yr Pro / $990/yr Agency 5-Site Bundle, or $789 with 48-hour Done-For-You staging install; 0% per-order fees, 30-day 100% money-back guarantee)
 
 ## What It Does
 
