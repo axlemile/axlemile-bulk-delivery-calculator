@@ -343,8 +343,16 @@ axm_assert( count( $first_party_php ) === 9, 'Exactly 9 first-party PHP files in
 axm_assert( file_exists( $plugin_dir . '/vendor/plugin-update-checker/plugin-update-checker.php' ), 'Bundled YahnisElsts/plugin-update-checker v6.0 exists in vendor/plugin-update-checker/' );
 
 $prohibited_terms = array(
-	'$299',
-	'$199',
+	'60-day',
+	'$49/mo',
+	'$99/mo',
+	'$199/mo',
+	'$299/mo',
+	'dumpster',
+	'propane',
+	'rental',
+	'maps.apple',
+	'apple.com/maps',
 );
 
 $cdn_patterns = array(
@@ -471,7 +479,7 @@ $main   = file_get_contents( $main_path );
 
 axm_assert( false !== strpos( $readme, '=== AxleMile Bulk Delivery Calculator ===' ), 'readme.txt starts with valid WP.org header' );
 axm_assert( false !== strpos( $readme, 'Contributors: axlemile' ), 'readme.txt has Contributors: axlemile' );
-axm_assert( false !== strpos( $readme, 'Stable tag: 1.2.1' ) && 1 === preg_match( '/Version:\s+1\.2\.1/', $main ), 'readme.txt Stable tag matches plugin header Version 1.2.1' );
+axm_assert( false !== strpos( $readme, 'Stable tag: 1.2.2' ) && 1 === preg_match( '/Version:\s+1\.2\.2/', $main ), 'readme.txt Stable tag matches plugin header Version 1.2.2' );
 axm_assert( false !== strpos( $readme, 'Requires at least: 6.2' ) && false !== strpos( $readme, 'Tested up to: 7.2' ) && false !== strpos( $readme, 'Requires PHP: 7.4' ), 'readme.txt has required WP/PHP version fields (WP 7.2 PCP ready)' );
 axm_assert( 1 === preg_match( '/WC requires at least:\s+7\.0/', $main ) && 1 === preg_match( '/WC tested up to:\s+11\.4/', $main ), 'Main plugin header declares WC requires at least 7.0 and WC tested up to 11.4' );
 axm_assert( false !== strpos( $main, 'Plugin URI:           https://www.axlemile.com/wordpress' ), 'Main plugin header uses https://www.axlemile.com/wordpress Plugin URI' );

@@ -37,6 +37,13 @@ class AxleMile_BDC_DropPin {
 	const META_DROP_NOTES = '_axlemile_drop_notes';
 
 	/**
+	 * HPOS order meta key for formatted Google Maps drop-pin driver link.
+	 *
+	 * @var string
+	 */
+	const META_DROP_MAPS_URL = '_axlemile_drop_maps_url';
+
+	/**
 	 * HPOS order meta key for formatted truck & trip summary.
 	 *
 	 * @var string
@@ -68,8 +75,10 @@ class AxleMile_BDC_DropPin {
 			add_action( 'woocommerce_after_order_notes', array( __CLASS__, 'render_classic_checkout_field' ) );
 			add_action( 'woocommerce_checkout_create_order', array( __CLASS__, 'save_classic_checkout_meta' ), 10, 2 );
 
-			// WooCommerce Checkout Blocks additional checkout fields + Store API capture.
+			// WooCommerce Checkout Blocks additional checkout fields + Store API HPOS persistence.
 			add_action( 'woocommerce_init', array( __CLASS__, 'register_blocks_checkout_fields' ) );
+			add_action( 'woocommerce_set_additional_field_value', array( __CLASS__, 'handle_set_additional_field_value' ), 10, 4 );
+			add_action( 'woocommerce_store_api_checkout_update_order_from_request', array( __CLASS__, 'update_order_from_store_api_request' ), 10, 2 );
 			add_action( 'woocommerce_store_api_checkout_order_processed', array( __CLASS__, 'sync_blocks_checkout_meta' ), 10, 1 );
 
 			// Admin order screen & dispatch emails (HPOS-safe).
@@ -155,7 +164,7 @@ class AxleMile_BDC_DropPin {
 
 	/**
 	 * Determine whether click-to-drop driveway pin maps are enabled AND entitled
-	 * by an active AxleMile Cloud Key (60-day free trial, Starter, or Pro).
+	 * by an active AxleMile Cloud Key (7-day staging test key, Starter, Pro, or Agency).
 	 *
 	 * Note: Reading/rendering already-saved drop-pin metadata on existing WooCommerce
 	 * admin orders and customer emails is NEVER gated by this check.
@@ -604,6 +613,10 @@ class AxleMile_BDC_DropPin {
 		if ( null !== $coords ) {
 			$order->update_meta_data( self::META_DROP_LAT, number_format( $coords['lat'], 6, '.', '' ) );
 			$order->update_meta_data( self::META_DROP_LNG, number_format( $coords['lng'], 6, '.', '' ) );
+			$maps_url = self::build_google_maps_url( $coords['lat'], $coords['lng'] );
+			if ( '' !== $maps_url ) {
+				$order->update_meta_data( self::META_DROP_MAPS_URL, $maps_url );
+			}
 		}
 
 		if ( '' !== $notes ) {
@@ -721,15 +734,55 @@ class AxleMile_BDC_DropPin {
 		}
 
 		/**
-		 * Sync WooCommerce Checkout Blocks (Store API) additional fields into canonical HPOS order meta.
+		 * Verify an object is a WooCommerce order (and never WC_Customer or unrelated object).
 		 *
-		 * @param WC_Order $order Processed WooCommerce order.
+		 * @param mixed $maybe_order Candidate order object.
+		 * @return bool
 		 */
-		public static function sync_blocks_checkout_meta( $order ) {
-			if ( ! is_object( $order ) || ! method_exists( $order, 'get_meta' ) || ! method_exists( $order, 'update_meta_data' ) ) {
-				return;
+		private static function is_order_object( $maybe_order ) {
+			if ( ! is_object( $maybe_order ) || ! method_exists( $maybe_order, 'update_meta_data' ) || ! method_exists( $maybe_order, 'get_meta' ) ) {
+				return false;
 			}
+			if ( class_exists( 'WC_Customer' ) && $maybe_order instanceof WC_Customer ) {
+				return false;
+			}
+			if ( class_exists( 'WC_Order' ) ) {
+				return ( $maybe_order instanceof WC_Order );
+			}
+			return method_exists( $maybe_order, 'get_shipping_methods' );
+		}
 
+		/**
+		 * Safely read a top-level parameter from a WP_REST_Request or array payload.
+		 *
+		 * @param mixed  $request Store API request object or array.
+		 * @param string $param   Parameter key.
+		 * @return mixed
+		 */
+		private static function read_store_api_param( $request, $param ) {
+			if ( is_object( $request ) && method_exists( $request, 'get_param' ) ) {
+				return $request->get_param( $param );
+			}
+			if ( is_array( $request ) && isset( $request[ $param ] ) ) {
+				return $request[ $param ];
+			}
+			if ( $request instanceof ArrayAccess && isset( $request[ $param ] ) ) {
+				return $request[ $param ];
+			}
+			return null;
+		}
+
+		/**
+		 * Persist validated drop-pin coordinates, Google Maps driver link, and unload notes
+		 * onto an order via HPOS CRUD without calling $order->save().
+		 *
+		 * @param WC_Order    $order     WooCommerce order object.
+		 * @param array|null  $coords    Validated array('lat' => float, 'lng' => float) or null.
+		 * @param string      $raw_notes Raw drop-off notes string.
+		 * @param bool        $overwrite Whether to overwrite existing canonical meta when new data is provided.
+		 * @return bool True when any order meta field was modified.
+		 */
+		private static function apply_dispatch_meta_to_order( $order, $coords, $raw_notes, $overwrite = false ) {
 			$changed = false;
 
 			$existing_summary = (string) $order->get_meta( self::META_TRUCK_SUMMARY, true );
@@ -741,21 +794,147 @@ class AxleMile_BDC_DropPin {
 				}
 			}
 
-			$blocks_notes = self::read_blocks_checkout_field( $order, 'axlemile/drop-notes' );
-			if ( '' !== trim( $blocks_notes ) && '' === (string) $order->get_meta( self::META_DROP_NOTES, true ) ) {
-				$order->update_meta_data( self::META_DROP_NOTES, substr( trim( sanitize_textarea_field( $blocks_notes ) ), 0, 1000 ) );
-				$changed = true;
-			}
-
-			$blocks_coords = self::read_blocks_checkout_field( $order, 'axlemile/drop-coords' );
-			if ( '' !== trim( $blocks_coords ) && '' === (string) $order->get_meta( self::META_DROP_LAT, true ) ) {
-				$coords = self::parse_coords_string( $blocks_coords );
-				if ( null !== $coords ) {
-					$order->update_meta_data( self::META_DROP_LAT, number_format( $coords['lat'], 6, '.', '' ) );
-					$order->update_meta_data( self::META_DROP_LNG, number_format( $coords['lng'], 6, '.', '' ) );
+			$clean_notes = substr( trim( sanitize_textarea_field( (string) $raw_notes ) ), 0, 1000 );
+			if ( '' !== $clean_notes ) {
+				$existing_notes = (string) $order->get_meta( self::META_DROP_NOTES, true );
+				if ( ( $overwrite && $existing_notes !== $clean_notes ) || '' === $existing_notes ) {
+					$order->update_meta_data( self::META_DROP_NOTES, $clean_notes );
 					$changed = true;
 				}
 			}
+
+			if ( is_array( $coords ) && isset( $coords['lat'], $coords['lng'] ) ) {
+				$lat_str  = number_format( (float) $coords['lat'], 6, '.', '' );
+				$lng_str  = number_format( (float) $coords['lng'], 6, '.', '' );
+				$maps_url = self::build_google_maps_url( $coords['lat'], $coords['lng'] );
+
+				$existing_lat  = (string) $order->get_meta( self::META_DROP_LAT, true );
+				$existing_lng  = (string) $order->get_meta( self::META_DROP_LNG, true );
+				$existing_maps = (string) $order->get_meta( self::META_DROP_MAPS_URL, true );
+
+				if ( ( $overwrite && $existing_lat !== $lat_str ) || '' === $existing_lat ) {
+					$order->update_meta_data( self::META_DROP_LAT, $lat_str );
+					$changed = true;
+				}
+				if ( ( $overwrite && $existing_lng !== $lng_str ) || '' === $existing_lng ) {
+					$order->update_meta_data( self::META_DROP_LNG, $lng_str );
+					$changed = true;
+				}
+				if ( '' !== $maps_url && ( ( $overwrite && $existing_maps !== $maps_url ) || '' === $existing_maps ) ) {
+					$order->update_meta_data( self::META_DROP_MAPS_URL, $maps_url );
+					$changed = true;
+				}
+			}
+
+			return $changed;
+		}
+
+		/**
+		 * Capture Checkout Blocks additional fields immediately when WooCommerce persists them
+		 * onto an order (`woocommerce_set_additional_field_value`) so HPOS saves them atomically
+		 * without an extra `$order->save()`.
+		 *
+		 * @param string $key       Additional field ID (for example 'axlemile/drop-coords').
+		 * @param mixed  $value     Submitted field value.
+		 * @param string $group     Field group ('other', 'billing', or 'shipping').
+		 * @param mixed  $wc_object Target WooCommerce object (WC_Order or WC_Customer).
+		 */
+		public static function handle_set_additional_field_value( $key, $value, $group, $wc_object ) {
+			if ( ! self::is_order_object( $wc_object ) ) {
+				return;
+			}
+			if ( '' !== (string) $group && 'other' !== (string) $group ) {
+				return;
+			}
+			if ( ! is_scalar( $value ) ) {
+				return;
+			}
+
+			if ( 'axlemile/drop-coords' === (string) $key ) {
+				$coords = self::parse_coords_string( (string) $value );
+				if ( null !== $coords ) {
+					self::apply_dispatch_meta_to_order( $wc_object, $coords, '', true );
+				}
+			} elseif ( 'axlemile/drop-notes' === (string) $key ) {
+				self::apply_dispatch_meta_to_order( $wc_object, null, (string) $value, true );
+			}
+		}
+
+		/**
+		 * Persist Checkout Blocks drop-pin coordinates, unload notes, truck summary, and Google Maps
+		 * driver link directly from the Store API checkout request before WooCommerce saves the HPOS order.
+		 *
+		 * Hooked to `woocommerce_store_api_checkout_update_order_from_request` (does not call `$order->save()`
+		 * because Store API saves the order immediately afterward).
+		 *
+		 * @param WC_Order        $order   WooCommerce order being updated.
+		 * @param WP_REST_Request $request Store API checkout request.
+		 */
+		public static function update_order_from_store_api_request( $order, $request ) {
+			if ( ! self::is_order_object( $order ) ) {
+				return;
+			}
+
+			$additional_fields = self::read_store_api_param( $request, 'additional_fields' );
+			$extensions        = self::read_store_api_param( $request, 'extensions' );
+			$ext_axlemile      = ( is_array( $extensions ) && isset( $extensions['axlemile'] ) && is_array( $extensions['axlemile'] ) )
+				? $extensions['axlemile']
+				: array();
+
+			$coords = null;
+			if ( is_array( $additional_fields ) && isset( $additional_fields['axlemile/drop-coords'] ) && is_scalar( $additional_fields['axlemile/drop-coords'] ) ) {
+				$coords = self::parse_coords_string( (string) $additional_fields['axlemile/drop-coords'] );
+			}
+			if ( null === $coords && isset( $ext_axlemile['drop_lat'], $ext_axlemile['drop_lng'] ) ) {
+				$coords = self::validate_coordinates( $ext_axlemile['drop_lat'], $ext_axlemile['drop_lng'] );
+			}
+			if ( null === $coords && isset( $ext_axlemile['drop_coords'] ) && is_scalar( $ext_axlemile['drop_coords'] ) ) {
+				$coords = self::parse_coords_string( (string) $ext_axlemile['drop_coords'] );
+			}
+			if ( null === $coords ) {
+				$fallback_coords = self::read_blocks_checkout_field( $order, 'axlemile/drop-coords' );
+				if ( '' !== trim( $fallback_coords ) ) {
+					$coords = self::parse_coords_string( $fallback_coords );
+				}
+			}
+
+			$raw_notes = '';
+			if ( is_array( $additional_fields ) && isset( $additional_fields['axlemile/drop-notes'] ) && is_scalar( $additional_fields['axlemile/drop-notes'] ) ) {
+				$raw_notes = (string) $additional_fields['axlemile/drop-notes'];
+			} elseif ( isset( $ext_axlemile['drop_notes'] ) && is_scalar( $ext_axlemile['drop_notes'] ) ) {
+				$raw_notes = (string) $ext_axlemile['drop_notes'];
+			} else {
+				$raw_notes = self::read_blocks_checkout_field( $order, 'axlemile/drop-notes' );
+			}
+
+			self::apply_dispatch_meta_to_order( $order, $coords, $raw_notes, true );
+		}
+
+		/**
+		 * Sync WooCommerce Checkout Blocks (Store API) additional fields into canonical HPOS order meta.
+		 * Acts as a safe fallback on `woocommerce_store_api_checkout_order_processed` and skips `$order->save()`
+		 * when all canonical fields were already written during `update_order_from_store_api_request`.
+		 *
+		 * @param WC_Order $order Processed WooCommerce order.
+		 */
+		public static function sync_blocks_checkout_meta( $order ) {
+			if ( ! self::is_order_object( $order ) ) {
+				return;
+			}
+
+			$blocks_notes  = self::read_blocks_checkout_field( $order, 'axlemile/drop-notes' );
+			$blocks_coords = self::read_blocks_checkout_field( $order, 'axlemile/drop-coords' );
+			$coords        = ( '' !== trim( $blocks_coords ) ) ? self::parse_coords_string( $blocks_coords ) : null;
+
+			// If lat/lng were already stored without the Google Maps link, backfill the link cleanly.
+			if ( null === $coords ) {
+				$coords = self::validate_coordinates(
+					(string) $order->get_meta( self::META_DROP_LAT, true ),
+					(string) $order->get_meta( self::META_DROP_LNG, true )
+				);
+			}
+
+			$changed = self::apply_dispatch_meta_to_order( $order, $coords, $blocks_notes, false );
 
 			if ( $changed && method_exists( $order, 'save' ) ) {
 				$order->save();

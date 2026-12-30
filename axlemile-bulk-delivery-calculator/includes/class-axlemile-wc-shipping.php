@@ -341,11 +341,16 @@ class AxleMile_BDC_WC_Shipping_Method extends WC_Shipping_Method {
 
 	/**
 	 * Render Shipping Zone method settings with an entitlement status notice when
-	 * the AxleMile Cloud Key is not connected or has expired.
+	 * the AxleMile Cloud Key is not connected or has expired, plus a non-intrusive
+	 * Done-For-You Staging Install callout bar when not on an active paid plan.
 	 */
 	public function admin_options() {
-		$settings = AxleMile_BDC_Settings::get_settings();
-		$entitled = class_exists( 'AxleMile_BDC_Cloud' ) && AxleMile_BDC_Cloud::has_active_checkout_entitlement( $settings );
+		$settings   = AxleMile_BDC_Settings::get_settings();
+		$entitled   = class_exists( 'AxleMile_BDC_Cloud' ) && AxleMile_BDC_Cloud::has_active_checkout_entitlement( $settings );
+		$cloud_plan = isset( $settings['cloud_plan'] ) && class_exists( 'AxleMile_BDC_Cloud' )
+			? AxleMile_BDC_Cloud::sanitize_cloud_plan( $settings['cloud_plan'] )
+			: 'none';
+		$is_paid    = $entitled && in_array( $cloud_plan, array( 'starter', 'pro', 'agency' ), true );
 
 		if ( ! $entitled ) {
 			$has_key      = ! empty( $settings['cloud_api_key'] );
@@ -355,14 +360,14 @@ class AxleMile_BDC_WC_Shipping_Method extends WC_Shipping_Method {
 			$portal_url   = $has_key ? 'https://www.axlemile.com/app' : 'https://www.axlemile.com/start';
 			$portal_label = $has_key
 				? __( 'Upgrade in Yard Portal', 'axlemile-bulk-delivery-calculator' )
-				: __( 'Get Free 60-Day Cloud Key', 'axlemile-bulk-delivery-calculator' );
+				: __( 'Get 7-Day Staging Test Key', 'axlemile-bulk-delivery-calculator' );
 			?>
 			<div class="notice notice-warning inline" style="margin: 12px 0; padding: 12px 14px;">
 				<p style="margin: 0 0 8px;">
 					<strong>
 						<?php
 						echo $has_key
-							? esc_html__( 'AxleMile Cloud Trial Expired: WooCommerce Checkout Rates Paused', 'axlemile-bulk-delivery-calculator' )
+							? esc_html__( 'AxleMile Staging Key Expired: WooCommerce Checkout Rates Paused', 'axlemile-bulk-delivery-calculator' )
 							: esc_html__( 'AxleMile Cloud Key Required for WooCommerce Checkout Rates', 'axlemile-bulk-delivery-calculator' );
 						?>
 					</strong>
@@ -370,19 +375,42 @@ class AxleMile_BDC_WC_Shipping_Method extends WC_Shipping_Method {
 				<p style="margin: 0 0 10px;">
 					<?php
 					esc_html_e(
-						'Live WooCommerce checkout shipping rates, automatic multi-truck load splits, and driveway drop-pin maps require an active AxleMile Cloud Key. Start with a 60-day free trial (no credit card required), then $49/mo Starter or $99/mo Pro with 0% per-order fees. Your standalone [axlemile_calculator] page calculator stays free forever.',
+						'Live WooCommerce checkout shipping rates, automatic multi-truck load splits, and driveway drop-pin maps require an active AxleMile Cloud Key. Start with a 7-day staging test key (no credit card required), then Starter Annual ($490/yr), Starter + 48-Hr Done-For-You Staging Install ($789 total: $299 setup + $490/yr), Pro Annual ($990/yr, or $1,489 Multi-Yard DFY), or Agency 5-Site Bundle ($990/yr), always with 0% per-order fees and a 30-day 100% money-back guarantee. Your standalone [axlemile_calculator] page calculator stays free forever.',
 						'axlemile-bulk-delivery-calculator'
 					);
 					?>
 				</p>
-				<p style="margin: 0;">
+				<p style="margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
 					<a class="button button-primary" href="<?php echo esc_url( $settings_url ); ?>">
 						<?php esc_html_e( 'Open Settings > AxleMile Delivery', 'axlemile-bulk-delivery-calculator' ); ?>
 					</a>
-					<a class="button button-secondary" href="<?php echo esc_url( $portal_url ); ?>" target="_blank" rel="noopener noreferrer" style="margin-left: 6px;">
+					<a class="button button-secondary" href="<?php echo esc_url( $portal_url ); ?>" target="_blank" rel="noopener noreferrer">
 						<?php echo esc_html( $portal_label ); ?>
 					</a>
 				</p>
+			</div>
+			<?php
+		}
+
+		if ( ! $is_paid ) {
+			?>
+			<div class="axlemile-dfy-callout" style="margin: 12px 0; padding: 12px 14px; background: #F6F8FA; border: 1px solid #D8E0EA; border-left: 4px solid #1447E6; border-radius: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; color: #0C1421;">
+				<div style="flex: 1 1 320px;">
+					<strong style="display: block; margin-bottom: 2px; font-size: 13px; color: #0C1421;">
+						<?php esc_html_e( 'Want AxleMile configured on your WooCommerce staging site in 48 hours?', 'axlemile-bulk-delivery-calculator' ); ?>
+					</strong>
+					<span style="font-size: 12px; color: #475569;">
+						<?php esc_html_e( '$789 total ($299 setup + $490/yr Starter) with 0% per-order fees and a 30-day 100% money-back guarantee.', 'axlemile-bulk-delivery-calculator' ); ?>
+					</span>
+				</div>
+				<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+					<a class="button button-primary" href="<?php echo esc_url( 'https://www.axlemile.com/setup?utm_source=plugin' ); ?>" target="_blank" rel="noopener noreferrer">
+						<?php esc_html_e( 'Book $789 48-Hr Done-For-You Install (30-Day Full Refund)', 'axlemile-bulk-delivery-calculator' ); ?>
+					</a>
+					<a class="button button-secondary" href="<?php echo esc_url( 'https://buy.stripe.com/00wcN5f0K2cS7EjeT02sM0k' ); ?>" target="_blank" rel="noopener noreferrer">
+						<?php esc_html_e( 'Start $789 DFY Checkout', 'axlemile-bulk-delivery-calculator' ); ?>
+					</a>
+				</div>
 			</div>
 			<?php
 		}

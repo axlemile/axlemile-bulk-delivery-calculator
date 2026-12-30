@@ -156,6 +156,47 @@
 	border-left: 4px solid #1447E6;
 }
 
+.axlemile-dfy-banner {
+	margin-top: 14px;
+	padding: 14px 18px;
+	background: #F6F8FA;
+	border: 1px solid #D8E0EA;
+	border-left: 4px solid #1447E6;
+	border-radius: 6px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 18px;
+	color: #0C1421;
+}
+
+.axlemile-dfy-banner-copy {
+	flex: 1 1 360px;
+}
+
+.axlemile-dfy-banner-copy strong {
+	display: block;
+	font-size: 13px;
+	font-weight: 700;
+	color: #0C1421;
+	margin-bottom: 3px;
+}
+
+.axlemile-dfy-banner-copy span {
+	display: block;
+	font-size: 12px;
+	color: #475569;
+	line-height: 1.45;
+}
+
+.axlemile-dfy-banner-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
 .axlemile-cloud-cta-group {
 	display: flex;
 	align-items: center;

@@ -637,8 +637,25 @@ class AxleMile_BDC_Settings {
 		<div class="wrap axlemile-admin-wrap">
 			<h1><?php esc_html_e( 'AxleMile Bulk Delivery Calculator', 'axlemile-bulk-delivery-calculator' ); ?></h1>
 			<p class="axlemile-admin-lead">
-				<?php esc_html_e( 'Configure your yard ZIP code, bulk material SKUs, and dump truck fleet rates. Embed the free page calculator anywhere with [axlemile_calculator] or the AxleMile block, and connect an AxleMile Cloud Key (60-day free trial) to enable live WooCommerce checkout rates and driveway drop-pin maps.', 'axlemile-bulk-delivery-calculator' ); ?>
+				<?php esc_html_e( 'Configure your yard ZIP code, bulk material SKUs, and dump truck fleet rates. Embed the free page calculator anywhere with [axlemile_calculator] or the AxleMile block, and connect an AxleMile Cloud Key (7-day staging test key, no credit card) to enable live WooCommerce checkout rates and driveway drop-pin maps.', 'axlemile-bulk-delivery-calculator' ); ?>
 			</p>
+
+			<?php if ( ! in_array( $cloud_badge['plan'], array( 'starter', 'pro', 'agency' ), true ) ) : ?>
+				<div class="axlemile-dfy-banner" role="region" aria-label="<?php esc_attr_e( 'Done-For-You Staging Install', 'axlemile-bulk-delivery-calculator' ); ?>">
+					<div class="axlemile-dfy-banner-copy">
+						<strong><?php esc_html_e( '48-Hour Done-For-You WooCommerce Staging Install: $789 Total ($299 setup + $490/yr Starter)', 'axlemile-bulk-delivery-calculator' ); ?></strong>
+						<span><?php esc_html_e( 'We configure your dump trucks, material densities, road-mile rates, and verify a multi-truck + driveway drop-pin test order on staging. 0% per-order fees and 30-day 100% money-back guarantee.', 'axlemile-bulk-delivery-calculator' ); ?></span>
+					</div>
+					<div class="axlemile-dfy-banner-actions">
+						<a href="<?php echo esc_url( 'https://www.axlemile.com/setup?utm_source=plugin' ); ?>" class="button button-primary" target="_blank" rel="noopener noreferrer">
+							<?php esc_html_e( 'Book $789 48-Hr Done-For-You Install (30-Day Full Refund)', 'axlemile-bulk-delivery-calculator' ); ?>
+						</a>
+						<a href="<?php echo esc_url( 'https://buy.stripe.com/00wcN5f0K2cS7EjeT02sM0k' ); ?>" class="button button-secondary" target="_blank" rel="noopener noreferrer">
+							<?php esc_html_e( 'Start $789 DFY Checkout', 'axlemile-bulk-delivery-calculator' ); ?>
+						</a>
+					</div>
+				</div>
+			<?php endif; ?>
 
 			<form method="post" action="options.php" id="axlemile-settings-form">
 				<?php settings_fields( 'axlemile_bdc_settings_group' ); ?>
@@ -653,7 +670,7 @@ class AxleMile_BDC_Settings {
 								</span>
 							</h2>
 							<p class="description">
-								<?php esc_html_e( 'The standalone [axlemile_calculator] page calculator, Gutenberg block, and single-product estimator stay free forever ($0/mo, zero API key needed). Live WooCommerce Checkout rates, automatic multi-truck load splits, and click-to-drop driveway pin maps require an active AxleMile Cloud Key (60-day free trial with no credit card required, then $49/mo Starter or $99/mo Pro with 0% order fees).', 'axlemile-bulk-delivery-calculator' ); ?>
+								<?php esc_html_e( 'The standalone [axlemile_calculator] page calculator, Gutenberg block, and single-product estimator stay free forever ($0/yr, zero API key needed). Live WooCommerce Checkout rates, automatic multi-truck load splits, and click-to-drop driveway pin maps require an active AxleMile Cloud Key: start with a 7-day staging test key (no credit card required), then Starter Annual ($490/yr), Starter + 48-Hr Done-For-You Staging Install ($789), Pro Annual ($990/yr, or $1,489 Multi-Yard DFY), or Agency 5-Site Bundle ($990/yr), all with 0% per-order fees and a 30-day 100% money-back guarantee.', 'axlemile-bulk-delivery-calculator' ); ?>
 							</p>
 						</div>
 						<div class="axlemile-cloud-cta-group">
@@ -665,7 +682,7 @@ class AxleMile_BDC_Settings {
 								rel="noopener noreferrer"
 								<?php echo $cloud_connected ? 'hidden' : ''; ?>
 							>
-								<?php esc_html_e( 'Get Free 60-Day Cloud Key', 'axlemile-bulk-delivery-calculator' ); ?>
+								<?php esc_html_e( 'Get 7-Day Staging Test Key', 'axlemile-bulk-delivery-calculator' ); ?>
 							</a>
 							<a
 								id="axlemile-cloud-upgrade-cta"
@@ -722,7 +739,7 @@ class AxleMile_BDC_Settings {
 										echo wp_kses(
 											sprintf(
 												/* translators: 1: link to axlemile.com/start, 2: link to axlemile.com/app */
-												__( 'Start a 60-day free trial (no credit card required) at %1$s or copy an existing key from %2$s.', 'axlemile-bulk-delivery-calculator' ),
+												__( 'Generate a 7-day staging test key (no credit card required) at %1$s or copy an existing key from %2$s.', 'axlemile-bulk-delivery-calculator' ),
 												'<a href="https://www.axlemile.com/start" target="_blank" rel="noopener noreferrer">axlemile.com/start</a>',
 												'<a href="https://www.axlemile.com/app" target="_blank" rel="noopener noreferrer">axlemile.com/app</a>'
 											),
@@ -980,7 +997,7 @@ class AxleMile_BDC_Settings {
 									<input type="checkbox" id="axlemile-droppin-enabled" name="<?php echo esc_attr( $option_key ); ?>[droppin_enabled]" value="1" <?php checked( $settings['droppin_enabled'] ); ?>>
 									<?php esc_html_e( 'Enable interactive OpenStreetMap Dump-Pin picker on the quote form and WooCommerce Checkout', 'axlemile-bulk-delivery-calculator' ); ?>
 								</label>
-								<p class="description"><?php esc_html_e( 'Requires an active AxleMile Cloud Key (60-day free trial, Starter, or Pro). Uses bundled local Leaflet 1.9.4 assets (no external CDN scripts). Drop-pin coordinates already saved on historical WooCommerce orders always remain visible.', 'axlemile-bulk-delivery-calculator' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Requires an active AxleMile Cloud Key (7-day staging test key, Starter $490/yr, Pro $990/yr, or Agency 5-Site $990/yr). Uses bundled local Leaflet 1.9.4 assets (no external CDN scripts). Drop-pin coordinates already saved on historical WooCommerce orders always remain visible.', 'axlemile-bulk-delivery-calculator' ); ?></p>
 							</td>
 						</tr>
 						<tr>
@@ -1050,7 +1067,7 @@ class AxleMile_BDC_Settings {
 
 				<div class="axlemile-admin-card axlemile-tariff-card">
 					<h2><?php esc_html_e( 'AxleMile Pricing & Plans', 'axlemile-bulk-delivery-calculator' ); ?></h2>
-					<p class="description"><?php esc_html_e( 'Flat monthly pricing with 0% per-order fees. Start with a 60-day free trial (no credit card required).', 'axlemile-bulk-delivery-calculator' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Flat annual pricing with 0% per-order fees and a 30-day 100% money-back guarantee. Generate a 7-day staging test key (no credit card required) or book our 48-hour Done-For-You staging install.', 'axlemile-bulk-delivery-calculator' ); ?></p>
 					<table class="widefat axlemile-tariff-table">
 						<thead>
 							<tr>
@@ -1063,27 +1080,45 @@ class AxleMile_BDC_Settings {
 						<tbody>
 							<tr>
 								<td><strong><?php esc_html_e( 'Free Page Calculator', 'axlemile-bulk-delivery-calculator' ); ?></strong></td>
-								<td class="axlemile-mono">$0/mo</td>
+								<td class="axlemile-mono">$0/yr</td>
 								<td class="axlemile-mono">0%</td>
 								<td><?php esc_html_e( 'Standalone [axlemile_calculator] shortcode, Gutenberg block, optional single-product estimator, US road-mile quoting, coverage helper, and email dispatch (no API key needed).', 'axlemile-bulk-delivery-calculator' ); ?></td>
 							</tr>
 							<tr>
-								<td><strong><?php esc_html_e( 'AxleMile Starter', 'axlemile-bulk-delivery-calculator' ); ?></strong></td>
-								<td class="axlemile-mono">$49/mo</td>
+								<td><strong><?php esc_html_e( 'Starter + 48-Hr DFY Install', 'axlemile-bulk-delivery-calculator' ); ?></strong></td>
+								<td class="axlemile-mono">$789 total<br><small>($299 setup + $490/yr)</small></td>
 								<td class="axlemile-mono">0%</td>
-								<td><?php esc_html_e( '60-day free trial included. Live WooCommerce Checkout multi-truck shipping rates, automatic load & multi-material splits, click-to-drop driveway pin maps, hosted /q/ quote link, and Driver Load Ticket board.', 'axlemile-bulk-delivery-calculator' ); ?></td>
+								<td><?php esc_html_e( 'We install and configure AxleMile on your WooCommerce staging site in 48 hours, verify 5 local ZIPs plus a live multi-truck & driveway drop-pin test order, and include 1 year of Starter Annual ($490/yr renewal). 30-day 100% money-back guarantee.', 'axlemile-bulk-delivery-calculator' ); ?></td>
 							</tr>
 							<tr>
-								<td><strong><?php esc_html_e( 'AxleMile Pro', 'axlemile-bulk-delivery-calculator' ); ?></strong></td>
-								<td class="axlemile-mono">$99/mo</td>
+								<td><strong><?php esc_html_e( 'Starter Annual', 'axlemile-bulk-delivery-calculator' ); ?></strong></td>
+								<td class="axlemile-mono">$490/yr</td>
 								<td class="axlemile-mono">0%</td>
-								<td><?php esc_html_e( '60-day free trial included. Multi-yard routing and catalog sync, multi-stop dispatch workflows, priority support, and full WooCommerce order ticket sync.', 'axlemile-bulk-delivery-calculator' ); ?></td>
+								<td><?php esc_html_e( '1 yard, up to 3 dump trucks. Live WooCommerce Checkout multi-truck shipping rates, automatic load & multi-material splits, click-to-drop driveway pin maps, hosted /q/ quote link, and Driver Load Ticket board.', 'axlemile-bulk-delivery-calculator' ); ?></td>
+							</tr>
+							<tr>
+								<td><strong><?php esc_html_e( 'Pro Annual', 'axlemile-bulk-delivery-calculator' ); ?></strong></td>
+								<td class="axlemile-mono">$990/yr<br><small>($1,489 w/ Multi-Yard DFY)</small></td>
+								<td class="axlemile-mono">0%</td>
+								<td><?php esc_html_e( 'Unlimited branch yards and dump trucks, multi-yard routing and catalog sync, multi-stop dispatch workflows, priority support, and full WooCommerce order ticket sync.', 'axlemile-bulk-delivery-calculator' ); ?></td>
+							</tr>
+							<tr>
+								<td><strong><?php esc_html_e( 'Agency 5-Site Bundle', 'axlemile-bulk-delivery-calculator' ); ?></strong></td>
+								<td class="axlemile-mono">$990/yr</td>
+								<td class="axlemile-mono">0%</td>
+								<td><?php esc_html_e( 'Up to 5 independent client WooCommerce yards under one annual license ($198/site/yr). Ideal for WooCommerce agencies and regional dealer groups.', 'axlemile-bulk-delivery-calculator' ); ?></td>
 							</tr>
 						</tbody>
 					</table>
 					<p class="axlemile-tariff-actions">
-						<a href="<?php echo esc_url( 'https://www.axlemile.com/start' ); ?>" class="button button-primary" target="_blank" rel="noopener noreferrer">
-							<?php esc_html_e( 'Start 60-Day Free Trial', 'axlemile-bulk-delivery-calculator' ); ?>
+						<a href="<?php echo esc_url( 'https://www.axlemile.com/setup?utm_source=plugin' ); ?>" class="button button-primary" target="_blank" rel="noopener noreferrer">
+							<?php esc_html_e( 'Book $789 48-Hr Done-For-You Install (30-Day Full Refund)', 'axlemile-bulk-delivery-calculator' ); ?>
+						</a>
+						<a href="<?php echo esc_url( 'https://buy.stripe.com/00wcN5f0K2cS7EjeT02sM0k' ); ?>" class="button button-secondary" target="_blank" rel="noopener noreferrer">
+							<?php esc_html_e( 'Start $789 DFY Checkout', 'axlemile-bulk-delivery-calculator' ); ?>
+						</a>
+						<a href="<?php echo esc_url( 'https://www.axlemile.com/start' ); ?>" class="button button-secondary" target="_blank" rel="noopener noreferrer">
+							<?php esc_html_e( 'Get 7-Day Staging Test Key', 'axlemile-bulk-delivery-calculator' ); ?>
 						</a>
 						<a href="<?php echo esc_url( 'https://www.axlemile.com/app' ); ?>" class="button button-secondary" target="_blank" rel="noopener noreferrer">
 							<?php esc_html_e( 'Open Yard Portal', 'axlemile-bulk-delivery-calculator' ); ?>

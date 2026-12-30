@@ -96,14 +96,14 @@ class AxleMile_BDC_Cloud {
 	}
 
 	/**
-	 * Normalize a cloud entitlement plan to none | trial | starter | pro | expired.
+	 * Normalize a cloud entitlement plan to none | trial | starter | pro | agency | expired.
 	 *
 	 * @param string $raw Raw entitlement plan string.
 	 * @return string
 	 */
 	public static function sanitize_cloud_plan( $raw ) {
 		$plan = sanitize_key( (string) $raw );
-		if ( in_array( $plan, array( 'none', 'trial', 'starter', 'pro', 'expired' ), true ) ) {
+		if ( in_array( $plan, array( 'none', 'trial', 'starter', 'pro', 'agency', 'expired' ), true ) ) {
 			return $plan;
 		}
 		return 'none';
@@ -206,9 +206,20 @@ class AxleMile_BDC_Cloud {
 		}
 
 		if ( $entitled ) {
+			if ( 'agency' === $plan ) {
+				return array(
+					'label'       => __( 'Active · Agency 5-Site ($990/yr)', 'axlemile-bulk-delivery-calculator' ),
+					'state'       => 'active',
+					'entitled'    => true,
+					'plan'        => 'agency',
+					'days_left'   => 0,
+					'billing_url' => 'https://www.axlemile.com/app',
+				);
+			}
+
 			if ( 'pro' === $plan ) {
 				return array(
-					'label'       => __( 'Active · Pro ($99/mo)', 'axlemile-bulk-delivery-calculator' ),
+					'label'       => __( 'Active · Pro ($990/yr)', 'axlemile-bulk-delivery-calculator' ),
 					'state'       => 'active',
 					'entitled'    => true,
 					'plan'        => 'pro',
@@ -219,7 +230,7 @@ class AxleMile_BDC_Cloud {
 
 			if ( 'starter' === $plan ) {
 				return array(
-					'label'       => __( 'Active · Starter ($49/mo)', 'axlemile-bulk-delivery-calculator' ),
+					'label'       => __( 'Active · Starter ($490/yr)', 'axlemile-bulk-delivery-calculator' ),
 					'state'       => 'active',
 					'entitled'    => true,
 					'plan'        => 'starter',
@@ -228,22 +239,33 @@ class AxleMile_BDC_Cloud {
 				);
 			}
 
+			$remaining = max( 1, $days_left );
+			if ( $remaining <= 7 ) {
+				$trial_label = sprintf(
+					/* translators: %d: number of staging key days remaining */
+					__( '7-Day Staging Key (%d days left)', 'axlemile-bulk-delivery-calculator' ),
+					$remaining
+				);
+			} else {
+				$trial_label = sprintf(
+					/* translators: %d: number of staging key days remaining */
+					__( 'Staging Test Key (%d days left)', 'axlemile-bulk-delivery-calculator' ),
+					$remaining
+				);
+			}
+
 			return array(
-				'label'       => sprintf(
-					/* translators: %d: number of trial days remaining */
-					__( '60-Day Free Trial (%d days left)', 'axlemile-bulk-delivery-calculator' ),
-					max( 1, $days_left )
-				),
+				'label'       => $trial_label,
 				'state'       => 'trial',
 				'entitled'    => true,
 				'plan'        => 'trial',
-				'days_left'   => max( 1, $days_left ),
+				'days_left'   => $remaining,
 				'billing_url' => 'https://www.axlemile.com/app',
 			);
 		}
 
 		return array(
-			'label'       => __( 'Trial Expired - Upgrade in Yard Portal', 'axlemile-bulk-delivery-calculator' ),
+			'label'       => __( 'Staging Key Expired - Upgrade in Yard Portal', 'axlemile-bulk-delivery-calculator' ),
 			'state'       => 'expired',
 			'entitled'    => false,
 			'plan'        => 'expired',
@@ -253,14 +275,14 @@ class AxleMile_BDC_Cloud {
 	}
 
 	/**
-	 * Normalize a cloud plan tier to free | starter | pro.
+	 * Normalize a cloud plan tier to free | starter | pro | agency.
 	 *
 	 * @param string $raw Raw plan string.
 	 * @return string
 	 */
 	public static function sanitize_plan_tier( $raw ) {
 		$tier = sanitize_key( (string) $raw );
-		if ( in_array( $tier, array( 'free', 'starter', 'pro' ), true ) ) {
+		if ( in_array( $tier, array( 'free', 'starter', 'pro', 'agency' ), true ) ) {
 			return $tier;
 		}
 		return 'free';
@@ -274,10 +296,12 @@ class AxleMile_BDC_Cloud {
 	 */
 	public static function get_plan_label( $tier ) {
 		switch ( self::sanitize_plan_tier( $tier ) ) {
+			case 'agency':
+				return __( 'Agency 5-Site $990/yr', 'axlemile-bulk-delivery-calculator' );
 			case 'pro':
-				return __( 'Pro $99/mo', 'axlemile-bulk-delivery-calculator' );
+				return __( 'Pro $990/yr', 'axlemile-bulk-delivery-calculator' );
 			case 'starter':
-				return __( 'Starter $49/mo', 'axlemile-bulk-delivery-calculator' );
+				return __( 'Starter $490/yr', 'axlemile-bulk-delivery-calculator' );
 			default:
 				return __( 'Free', 'axlemile-bulk-delivery-calculator' );
 		}
@@ -584,7 +608,7 @@ class AxleMile_BDC_Cloud {
 		if ( ! self::has_active_checkout_entitlement( $settings ) ) {
 			return new WP_Error(
 				'axlemile_not_entitled',
-				__( 'An active AxleMile Cloud Key (60-day free trial, Starter, or Pro) is required for WooCommerce checkout rates.', 'axlemile-bulk-delivery-calculator' ),
+				__( 'An active AxleMile Cloud Key (7-day staging test key, Starter $490/yr, Pro $990/yr, or Agency 5-Site $990/yr) is required for WooCommerce checkout rates.', 'axlemile-bulk-delivery-calculator' ),
 				array( 'status' => 402 )
 			);
 		}
@@ -680,7 +704,7 @@ class AxleMile_BDC_Cloud {
 
 			$expired_msg = ( is_array( $body ) && ! empty( $body['error'] ) && is_string( $body['error'] ) )
 				? sanitize_text_field( $body['error'] )
-				: __( 'Your 60-day AxleMile free trial has ended. Upgrade in your Yard Portal at axlemile.com/app to keep WooCommerce checkout rates active.', 'axlemile-bulk-delivery-calculator' );
+				: __( 'Your 7-day AxleMile staging key has ended. Activate Starter Annual ($490/yr), Pro Annual ($990/yr), or Done-For-You Staging Install ($789) at axlemile.com/setup or axlemile.com/app to keep WooCommerce checkout rates active.', 'axlemile-bulk-delivery-calculator' );
 
 			return new WP_Error(
 				'axlemile_trial_expired',

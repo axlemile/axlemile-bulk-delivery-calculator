@@ -1,12 +1,13 @@
 <?php
 /**
- * Unit test suite for AxleMile Bulk Delivery Calculator v1.2.1:
+ * Unit test suite for AxleMile Bulk Delivery Calculator v1.2.2:
  * - Cloud Key entitlement gating for WooCommerce Checkout shipping rates (/api/wp/rate)
  *   with 5-minute transient caching, HTTP 402 trial_expired handling, show_all_trucks,
  *   multi-material split metadata, and structured HPOS shipping item meta
  * - Click-to-Drop Dump-Pin Cloud Key gating, Checkout Blocks asset enqueue/i18n/meta sync,
+ *   Store API update_order_from_request + set_additional_field_value HPOS persistence,
  *   and permanent historical order metadata visibility
- * - AxleMile Cloud Connect v1.2.1 entitlement config parsing, ticket push idempotency, and settings preservation
+ * - AxleMile Cloud Connect v1.2.2 entitlement config parsing, ticket push idempotency, and settings preservation
  *
  * Run: php tests/test-wc-shipping.php
  */
@@ -14,7 +15,7 @@
 define( 'ABSPATH', __DIR__ . '/' );
 define( 'DAY_IN_SECONDS', 86400 );
 define( 'MINUTE_IN_SECONDS', 60 );
-define( 'AXLEMILE_BDC_VERSION', '1.2.1' );
+define( 'AXLEMILE_BDC_VERSION', '1.2.2' );
 define( 'AXLEMILE_BDC_OPTION_KEY', 'axlemile_bdc_settings' );
 define( 'AXLEMILE_BDC_PLUGIN_DIR', dirname( __DIR__ ) . '/axlemile-bulk-delivery-calculator/' );
 define( 'AXLEMILE_BDC_PLUGIN_URL', 'https://example.test/wp-content/plugins/axlemile-bulk-delivery-calculator/' );
@@ -390,15 +391,82 @@ wc_assert( false === AxleMile_BDC_DropPin::is_droppin_active( $base_settings ), 
 ob_start();
 $method_unkeyed->admin_options();
 $admin_notice_html = ob_get_clean();
-wc_assert( false !== strpos( $admin_notice_html, 'https://www.axlemile.com/start' ) && false !== strpos( $admin_notice_html, '60-day free trial' ), 'admin_options() renders Cloud Key notice directing merchant to axlemile.com/start' );
+wc_assert( false !== strpos( $admin_notice_html, 'https://www.axlemile.com/start' ) && false !== strpos( $admin_notice_html, '7-day staging test key' ), 'admin_options() renders Cloud Key notice directing merchant to axlemile.com/start (7-day staging test key)' );
+wc_assert( false !== strpos( $admin_notice_html, 'https://www.axlemile.com/setup?utm_source=plugin' ) && false !== strpos( $admin_notice_html, 'https://buy.stripe.com/00wcN5f0K2cS7EjeT02sM0k' ), 'admin_options() renders Done-For-You Staging Install ($789) callout buttons' );
+wc_assert( false === stripos( $admin_notice_html, '60-day' ) && false === strpos( $admin_notice_html, '$49/mo' ) && false === strpos( $admin_notice_html, '$99/mo' ), 'admin_options() contains zero stale 60-day or monthly pricing strings' );
 
-// Activate an entitled 60-day free trial Cloud Key for Checkout tests below.
+// Verify Cloud entitlement status badges use v1.2.2 annual & staging key copy (zero 60-Day / $49/mo / $99/mo).
+$badge_7d = AxleMile_BDC_Cloud::get_entitlement_status_badge(
+	array_merge(
+		$base_settings,
+		array(
+			'cloud_api_key'         => 'axm_live_stage7key12345678',
+			'cloud_entitled'        => true,
+			'cloud_plan'            => 'trial',
+			'cloud_trial_ends_at'   => gmdate( 'c', time() + 6 * DAY_IN_SECONDS ),
+			'cloud_trial_days_left' => 6,
+		)
+	)
+);
+wc_assert( false !== strpos( $badge_7d['label'], '7-Day Staging Key (' ) && false === stripos( $badge_7d['label'], '60-day' ), 'Trial badge <= 7 days renders 7-Day Staging Key label' );
+
+$badge_long = AxleMile_BDC_Cloud::get_entitlement_status_badge(
+	array_merge(
+		$base_settings,
+		array(
+			'cloud_api_key'         => 'axm_live_stagelongkey12345',
+			'cloud_entitled'        => true,
+			'cloud_plan'            => 'trial',
+			'cloud_trial_ends_at'   => gmdate( 'c', time() + 14 * DAY_IN_SECONDS ),
+			'cloud_trial_days_left' => 14,
+		)
+	)
+);
+wc_assert( false !== strpos( $badge_long['label'], 'Staging Test Key (' ) && false === stripos( $badge_long['label'], '60-day' ), 'Trial badge > 7 days renders Staging Test Key label without 60-Day' );
+
+$badge_starter = AxleMile_BDC_Cloud::get_entitlement_status_badge(
+	array_merge(
+		$base_settings,
+		array(
+			'cloud_api_key'  => 'axm_live_starterkey12345678',
+			'cloud_entitled' => true,
+			'cloud_plan'     => 'starter',
+		)
+	)
+);
+wc_assert( 'Active · Starter ($490/yr)' === $badge_starter['label'], 'Starter badge renders Active · Starter ($490/yr)' );
+
+$badge_pro = AxleMile_BDC_Cloud::get_entitlement_status_badge(
+	array_merge(
+		$base_settings,
+		array(
+			'cloud_api_key'  => 'axm_live_prokey123456789012',
+			'cloud_entitled' => true,
+			'cloud_plan'     => 'pro',
+		)
+	)
+);
+wc_assert( 'Active · Pro ($990/yr)' === $badge_pro['label'], 'Pro badge renders Active · Pro ($990/yr)' );
+
+$badge_agency = AxleMile_BDC_Cloud::get_entitlement_status_badge(
+	array_merge(
+		$base_settings,
+		array(
+			'cloud_api_key'  => 'axm_live_agencykey123456789',
+			'cloud_entitled' => true,
+			'cloud_plan'     => 'agency',
+		)
+	)
+);
+wc_assert( 'Active · Agency 5-Site ($990/yr)' === $badge_agency['label'], 'Agency badge renders Active · Agency 5-Site ($990/yr)' );
+
+// Activate an entitled 7-day staging test Cloud Key for Checkout tests below.
 $entitled_settings                          = $base_settings;
 $entitled_settings['cloud_api_key']         = 'axm_live_testtrialkey12345678';
 $entitled_settings['cloud_entitled']        = true;
 $entitled_settings['cloud_plan']            = 'trial';
-$entitled_settings['cloud_trial_ends_at']   = gmdate( 'c', time() + 45 * DAY_IN_SECONDS );
-$entitled_settings['cloud_trial_days_left'] = 45;
+$entitled_settings['cloud_trial_ends_at']   = gmdate( 'c', time() + 7 * DAY_IN_SECONDS );
+$entitled_settings['cloud_trial_days_left'] = 7;
 $axm_options[ AXLEMILE_BDC_OPTION_KEY ]     = $entitled_settings;
 
 // Mock /api/wp/rate server reflecting authoritative AxleMile Cloud responses.
@@ -657,7 +725,7 @@ $axm_mock_post_cb = function ( $url, $args ) {
 				array(
 					'ok'         => false,
 					'code'       => 'trial_expired',
-					'error'      => 'Your 60-day AxleMile free trial has ended.',
+					'error'      => 'Your 7-day AxleMile staging key has ended.',
 					'billingUrl' => 'https://www.axlemile.com/app',
 				)
 			),
@@ -727,15 +795,48 @@ wc_assert( '-83.114100' === $order->get_meta( AxleMile_BDC_DropPin::META_DROP_LN
 wc_assert( false === strpos( $order->get_meta( AxleMile_BDC_DropPin::META_DROP_NOTES, true ), '<script>' ), 'Drop notes strip script tags on save' );
 wc_assert( false !== strpos( $order->get_meta( AxleMile_BDC_DropPin::META_TRUCK_SUMMARY, true ), 'Tandem Dump (1 trip, 14.2 mi)' ), 'Saves structured truck summary onto HPOS order' );
 
-// Checkout Blocks Store API sync
+// Checkout Blocks Store API sync (woocommerce_store_api_checkout_order_processed fallback)
 $blocks_order = new Mock_WC_Order( 502, array( $ship_item ) );
 $blocks_order->update_meta_data( '_wc_other/axlemile/drop-notes', 'Dump near back barn' );
 $blocks_order->update_meta_data( '_wc_other/axlemile/drop-coords', '40.1055, -83.1205' );
 AxleMile_BDC_DropPin::sync_blocks_checkout_meta( $blocks_order );
 wc_assert( '40.105500' === $blocks_order->get_meta( AxleMile_BDC_DropPin::META_DROP_LAT, true ), 'Blocks sync extracts canonical _axlemile_drop_lat' );
 wc_assert( '-83.120500' === $blocks_order->get_meta( AxleMile_BDC_DropPin::META_DROP_LNG, true ), 'Blocks sync extracts canonical _axlemile_drop_lng' );
+wc_assert( 'https://www.google.com/maps?q=40.105500,-83.120500' === $blocks_order->get_meta( AxleMile_BDC_DropPin::META_DROP_MAPS_URL, true ), 'Blocks sync stores Google Maps driver link in _axlemile_drop_maps_url' );
 wc_assert( 'Dump near back barn' === $blocks_order->get_meta( AxleMile_BDC_DropPin::META_DROP_NOTES, true ), 'Blocks sync extracts canonical _axlemile_drop_notes' );
 wc_assert( $blocks_order->saved_count >= 1, 'Blocks sync persists changes via $order->save()' );
+
+// Checkout Blocks Store API direct request hook (woocommerce_store_api_checkout_update_order_from_request) - zero duplicate saves
+$store_api_order = new Mock_WC_Order( 504, array( $ship_item ) );
+$mock_rest_req   = new class() {
+	private $params = array(
+		'additional_fields' => array(
+			'axlemile/drop-coords' => '40.099212, -83.114199',
+			'axlemile/drop-notes'  => 'Dump on gravel apron <script>alert(1)</script> by red barn',
+		),
+	);
+	public function get_param( $key ) {
+		return isset( $this->params[ $key ] ) ? $this->params[ $key ] : null;
+	}
+};
+AxleMile_BDC_DropPin::update_order_from_store_api_request( $store_api_order, $mock_rest_req );
+wc_assert( '40.099212' === $store_api_order->get_meta( AxleMile_BDC_DropPin::META_DROP_LAT, true ), 'Store API update_order_from_request writes _axlemile_drop_lat to HPOS meta' );
+wc_assert( '-83.114199' === $store_api_order->get_meta( AxleMile_BDC_DropPin::META_DROP_LNG, true ), 'Store API update_order_from_request writes _axlemile_drop_lng to HPOS meta' );
+wc_assert( 'https://www.google.com/maps?q=40.099212,-83.114199' === $store_api_order->get_meta( AxleMile_BDC_DropPin::META_DROP_MAPS_URL, true ), 'Store API update_order_from_request writes Google Maps driver link to HPOS meta' );
+wc_assert( false === strpos( $store_api_order->get_meta( AxleMile_BDC_DropPin::META_DROP_NOTES, true ), '<script>' ) && false !== strpos( $store_api_order->get_meta( AxleMile_BDC_DropPin::META_DROP_NOTES, true ), 'gravel apron' ), 'Store API update_order_from_request sanitizes _axlemile_drop_notes' );
+wc_assert( 0 === $store_api_order->saved_count, 'Store API update_order_from_request avoids premature $order->save()' );
+AxleMile_BDC_DropPin::sync_blocks_checkout_meta( $store_api_order );
+wc_assert( 0 === $store_api_order->saved_count, 'Subsequent sync_blocks_checkout_meta skips duplicate $order->save() when meta is already persisted' );
+
+// Checkout Blocks woocommerce_set_additional_field_value hook
+$field_hook_order = new Mock_WC_Order( 505, array( $ship_item ) );
+AxleMile_BDC_DropPin::handle_set_additional_field_value( 'axlemile/drop-coords', '40.1122, -83.1333', 'other', $field_hook_order );
+AxleMile_BDC_DropPin::handle_set_additional_field_value( 'axlemile/drop-notes', 'Left of mailbox', 'other', $field_hook_order );
+wc_assert( '40.112200' === $field_hook_order->get_meta( AxleMile_BDC_DropPin::META_DROP_LAT, true ), 'woocommerce_set_additional_field_value writes _axlemile_drop_lat' );
+wc_assert( '-83.133300' === $field_hook_order->get_meta( AxleMile_BDC_DropPin::META_DROP_LNG, true ), 'woocommerce_set_additional_field_value writes _axlemile_drop_lng' );
+wc_assert( 'https://www.google.com/maps?q=40.112200,-83.133300' === $field_hook_order->get_meta( AxleMile_BDC_DropPin::META_DROP_MAPS_URL, true ), 'woocommerce_set_additional_field_value writes _axlemile_drop_maps_url' );
+wc_assert( 'Left of mailbox' === $field_hook_order->get_meta( AxleMile_BDC_DropPin::META_DROP_NOTES, true ), 'woocommerce_set_additional_field_value writes _axlemile_drop_notes' );
+wc_assert( 0 === $field_hook_order->saved_count, 'woocommerce_set_additional_field_value avoids extra $order->save()' );
 
 // Fallback dispatch read when order only has _wc_other/* Blocks meta (pre-sync)
 $blocks_presync_order = new Mock_WC_Order( 503, array( $ship_item ) );

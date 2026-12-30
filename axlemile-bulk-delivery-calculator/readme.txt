@@ -4,7 +4,7 @@ Tags: delivery calculator, dump truck, bulk materials, woocommerce, shipping
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,8 +20,8 @@ Compatible with WordPress 6.2+ and WooCommerce 7.0+ (tested through WooCommerce 
 
 = Free Forever vs. AxleMile Cloud Key =
 
-* **Free WordPress Page Calculator ($0/mo, no API key needed):** Embed `[axlemile_calculator]`, the Gutenberg block, or the optional single-product delivery estimator on any page. Includes custom material SKUs, density presets, ton/cubic-yard/cord conversions, L x W x Depth coverage helper, US road-mile quoting, multi-truck fleet comparison, and `wp_mail()` dispatch quote emails.
-* **AxleMile Cloud Key (60-day free trial, no credit card required; then $49/mo Starter or $99/mo Pro, 0% per-order fees):** Unlocks live WooCommerce Checkout multi-truck shipping rates via `/api/wp/rate`, automatic weight/volume/multi-material bed splits, click-to-drop interactive driveway pin maps (WooCommerce Classic/Block Checkout and calculator map panel), hosted `/q/` links, catalog sync, and Driver Load Ticket push. Historical drop-pin coordinates saved on existing WooCommerce orders always remain visible even if a trial later expires.
+* **Free WordPress Page Calculator ($0/yr, no API key needed):** Embed `[axlemile_calculator]`, the Gutenberg block, or the optional single-product delivery estimator on any page. Includes custom material SKUs, density presets, ton/cubic-yard/cord conversions, L x W x Depth coverage helper, US road-mile quoting, multi-truck fleet comparison, and `wp_mail()` dispatch quote emails.
+* **AxleMile Cloud Key (7-day staging test key with no credit card required at [axlemile.com/start](https://www.axlemile.com/start); then Starter Annual $490/yr, Starter + 48-Hr Done-For-You Staging Install $789 total [$299 setup + $490/yr], Pro Annual $990/yr [$1,489 Multi-Yard DFY], or Agency 5-Site Bundle $990/yr, always 0% per-order fees and a 30-day 100% money-back guarantee):** Unlocks live WooCommerce Checkout multi-truck shipping rates via `/api/wp/rate`, automatic weight/volume/multi-material bed splits, click-to-drop interactive driveway pin maps (WooCommerce Classic/Block Checkout and calculator map panel), hosted `/q/` links, catalog sync, and Driver Load Ticket push. Historical drop-pin coordinates saved on existing WooCommerce orders always remain visible even if a staging key later expires.
 
 = Key Features =
 
@@ -62,7 +62,7 @@ This plugin uses the following external services to provide road-mile pricing, i
    * **Service Endpoints:** `https://www.axlemile.com/api/wp/config`, `https://www.axlemile.com/api/wp/rate`, and `https://www.axlemile.com/api/wp/ticket`
    * **What data is sent:** Nothing is sent unless a site administrator enters an AxleMile Cloud Key (`axm_live_...`) in **Settings > AxleMile Delivery**. When connected, `GET /api/wp/config` sends the site URL and Cloud Key to verify trial or subscription entitlement and optionally sync fleet/material settings. During WooCommerce Checkout, `POST /api/wp/rate` sends the destination ZIP/city/state/street, aggregated cart weight (`weightLbs`), volume (`cubicYards`), and distinct bulk material count (cached for 5 minutes in WordPress transients under `axm_wc_rate_*`). When Dispatch Board Push is also enabled, `POST /api/wp/ticket` sends completed bulk order or quote dispatch details asynchronously to your AxleMile Dispatch Board.
    * **When data is sent:** On explicit admin sync, during WooCommerce checkout shipping calculation when entitled and not cached, or asynchronously after order/quote completion when Dispatch Board Push is enabled.
-   * **Why data is sent:** To verify Cloud Key entitlement (60-day free trial, Starter, or Pro), return authoritative multi-truck checkout shipping rates and load splits, and deliver Driver Load Tickets with Google Maps drop-pin links.
+   * **Why data is sent:** To verify Cloud Key entitlement (7-day staging test key, Starter Annual, Pro Annual, or Agency 5-Site Bundle), return authoritative multi-truck checkout shipping rates and load splits, and deliver Driver Load Tickets with Google Maps drop-pin links.
    * **Service Policies:** [AxleMile Terms of Service](https://www.axlemile.com/terms) | [AxleMile Privacy Policy](https://www.axlemile.com/privacy)
 
 3. **OpenStreetMap Standard Tile Server**
@@ -86,7 +86,7 @@ No third-party CDN scripts, Google Fonts, analytics, or advertising trackers are
 2. Activate the plugin through the **Plugins** menu.
 3. Go to **Settings > AxleMile Delivery** and enter your 5-digit US Origin ZIP, Yard Name, Dispatch Email, custom Material SKUs, and Dump Truck Fleet rates.
 4. For the free standalone quote calculator, embed `[axlemile_calculator]` on any page or post or insert the **AxleMile Bulk Delivery Calculator** Gutenberg block.
-5. For live WooCommerce checkout shipping rates and click-to-drop driveway pin maps, get a free 60-day Cloud Key at [axlemile.com/start](https://www.axlemile.com/start) (no credit card required), paste it at the top of **Settings > AxleMile Delivery**, click **Connect & Sync Yard**, and add **AxleMile Bulk Dump-Truck Delivery** under **WooCommerce > Settings > Shipping**.
+5. For live WooCommerce checkout shipping rates and click-to-drop driveway pin maps, get a 7-day staging test key (no credit card required) at [axlemile.com/start](https://www.axlemile.com/start) or book a 48-hour Done-For-You staging install ($789 total: $299 setup + $490/yr Starter, 30-day 100% money-back guarantee) at [axlemile.com/setup](https://www.axlemile.com/setup), paste your key at the top of **Settings > AxleMile Delivery**, click **Connect & Sync Yard**, and add **AxleMile Bulk Dump-Truck Delivery** under **WooCommerce > Settings > Shipping**.
 
 == Frequently Asked Questions ==
 
@@ -96,9 +96,9 @@ Yes. The standalone `[axlemile_calculator]` shortcode, Gutenberg block, and opti
 
 = What requires an AxleMile Cloud Key? =
 
-Live WooCommerce Checkout multi-truck shipping rates, automatic cart load and multi-material splits, and interactive click-to-drop driveway pin maps require an active AxleMile Cloud Key (`axm_live_...`). Every yard starts with a **60-day free trial (no credit card required)** at [axlemile.com/start](https://www.axlemile.com/start), followed by flat **$49/mo Starter** or **$99/mo Pro** pricing with **0% per-order fees**.
+Live WooCommerce Checkout multi-truck shipping rates, automatic cart load and multi-material splits, and interactive click-to-drop driveway pin maps require an active AxleMile Cloud Key (`axm_live_...`). Start with a **7-day staging test key (no credit card required)** at [axlemile.com/start](https://www.axlemile.com/start), or activate **Starter Annual ($490/yr)**, **Starter + 48-Hr Done-For-You Staging Install ($789 total: $299 setup + $490/yr)**, **Pro Annual ($990/yr, or $1,489 Multi-Yard DFY)**, or **Agency 5-Site Bundle ($990/yr)**, all with **0% per-order fees** and a **30-day 100% money-back guarantee**.
 
-= What happens to existing orders if my 60-day free trial expires? =
+= What happens to existing orders if my 7-day staging test key expires? =
 
 Your historical WooCommerce orders are never modified or hidden. Already-saved driveway drop-pin coordinates, Google Maps links, drop-off notes, and truck summaries continue displaying on existing WooCommerce Admin orders and emails. Your standalone `[axlemile_calculator]` page calculator also keeps working free forever. Live checkout shipping calculation and new drop-pin map rendering pause cleanly until you upgrade in your Yard Portal at [axlemile.com/app](https://www.axlemile.com/app).
 
@@ -127,6 +127,10 @@ No. Attribution is strictly off by default and only displays if you manually che
 
 == Changelog ==
 
+= 1.2.2 =
+* Hardened WooCommerce Checkout Blocks HPOS persistence by hooking `woocommerce_store_api_checkout_update_order_from_request` and `woocommerce_set_additional_field_value` alongside existing Classic Checkout and Store API fallback hooks so `_axlemile_drop_lat`, `_axlemile_drop_lng`, `_axlemile_drop_maps_url` (Google Maps driver link), `_axlemile_drop_notes`, and `_axlemile_truck_summary` always persist cleanly to `wc_orders_meta` without duplicate order saves.
+* Updated Cloud Key status badges, WP Admin settings, and WooCommerce Shipping Zone notices to current annual pricing (`7-Day Staging Key`, `Active · Starter ($490/yr)`, `Active · Pro ($990/yr)`, `Active · Agency 5-Site ($990/yr)`, `0%` per-order fees, 30-day 100% money-back guarantee) with a non-intrusive 48-hour Done-For-You Staging Install (`$789`) callout banner.
+
 = 1.2.1 =
 * Mounted the interactive Click-to-Drop Leaflet driveway pin map directly inside WooCommerce Checkout Blocks above the Dump Pin Coordinates field, with two-way React controlled input sync (`_wc_other/axlemile/drop-coords`), safe DOM construction, and automatic re-mounting on React re-renders.
 * Added automatic map centering on entered 5-digit US shipping or billing ZIP codes in WooCommerce Checkout Blocks (`#shipping-postcode` and `#billing-postcode`) alongside Classic Checkout.
@@ -134,10 +138,10 @@ No. Attribution is strictly off by default and only displays if you manually che
 
 = 1.2.0 =
 * Bundled `YahnisElsts/plugin-update-checker` v6.0 for automatic WordPress admin update notifications from `https://www.axlemile.com/api/plugin/update.json`.
-* Added Cloud Key entitlement sync and caching (`cloud_entitled`, `cloud_plan`, `cloud_trial_ends_at`, `cloud_trial_days_left`) with live status badges (`60-Day Free Trial`, `Active · Starter ($49/mo)`, `Active · Pro ($99/mo)`, `Trial Expired`, `Not Connected`) prominently at the top of Settings > AxleMile Delivery.
-* Switched WooCommerce Checkout multi-truck shipping rates (`AxleMile_BDC_WC_Shipping_Method`) to authoritative AxleMile Cloud `/api/wp/rate` calculation with 5-minute transient caching (`axm_wc_rate_*`), automatic HTTP 402 trial-expiry detection, structured `_axlemile_*` HPOS shipping item metadata, and an inline Shipping Zone admin notice when unentitled.
+* Added Cloud Key entitlement sync and caching (`cloud_entitled`, `cloud_plan`, `cloud_trial_ends_at`, `cloud_trial_days_left`) with live status badges prominently at the top of Settings > AxleMile Delivery.
+* Switched WooCommerce Checkout multi-truck shipping rates (`AxleMile_BDC_WC_Shipping_Method`) to authoritative AxleMile Cloud `/api/wp/rate` calculation with 5-minute transient caching (`axm_wc_rate_*`), automatic HTTP 402 expiry detection, structured `_axlemile_*` HPOS shipping item metadata, and an inline Shipping Zone admin notice when unentitled.
 * Gated interactive click-to-drop driveway pin maps (WooCommerce Classic/Block Checkout and calculator map panel) behind active AxleMile Cloud Key entitlement while keeping historical drop-pin metadata on existing WooCommerce orders and emails permanently visible.
-* Kept the standalone `[axlemile_calculator]` page calculator, Gutenberg block, and optional single-product estimator 100% free forever (`$0/mo`, zero API key needed).
+* Kept the standalone `[axlemile_calculator]` page calculator, Gutenberg block, and optional single-product estimator 100% free forever (`$0/yr`, zero API key needed).
 * Updated WooCommerce tested compatibility header to WooCommerce 11.4 and Plugin URI to `https://www.axlemile.com/wordpress`.
 
 = 1.1.0 =
@@ -159,11 +163,14 @@ No. Attribution is strictly off by default and only displays if you manually che
 
 == Upgrade Notice ==
 
+= 1.2.2 =
+Hardens WooCommerce Checkout Blocks HPOS drop-pin persistence via Store API order-update and additional-field hooks without duplicate saves, and updates admin entitlement badges and pricing to current annual and Done-For-You plans.
+
 = 1.2.1 =
 Mounts the interactive Click-to-Drop Leaflet driveway pin map directly inside WooCommerce Checkout Blocks with automatic delivery ZIP centering and two-way coordinate sync.
 
 = 1.2.0 =
-Adds automatic WordPress plugin update checks (PUC v6.0), authoritative Cloud-Key WooCommerce Checkout rates via /api/wp/rate (60-day free trial, no card required), and clear Cloud Key entitlement status badges while keeping the standalone page calculator free forever.
+Adds automatic WordPress plugin update checks (PUC v6.0), authoritative Cloud-Key WooCommerce Checkout rates via /api/wp/rate, and clear Cloud Key entitlement status badges while keeping the standalone page calculator free forever.
 
 = 1.1.0 =
 Adds native WooCommerce multi-truck checkout shipping rates (HPOS and Checkout Blocks ready), Click-to-Drop Leaflet dump-pin maps, and AxleMile Cloud Connect sync.
