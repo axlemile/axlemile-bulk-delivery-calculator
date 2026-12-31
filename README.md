@@ -6,6 +6,7 @@ Native WooCommerce Shipping Zones live US road-mile rates, automatic multi-truck
 - **Current Version:** `1.2.2`
 - **Compatibility:** WordPress 6.0+ (tested up to 7.2), WooCommerce 8.0+ (tested up to 11.4.1), PHP 7.4+, **HPOS** (`custom_order_tables`) + **Checkout Blocks** + **Classic Checkout**
 - **Try it live in your browser (1 click, zero install):** [Launch WooCommerce Playground Sandbox](https://playground.wordpress.net/?blueprint-url=https%3A%2F%2Fwww.axlemile.com%2Fplayground-blueprint.json)
+- **60-second walkthrough (v1.2.2):** [Watch on YouTube](https://youtu.be/F7wTdmmCFwo)
 - **Plugin home & pricing:** [axlemile.com/wordpress](https://www.axlemile.com/wordpress) ($0/yr standalone shortcode calculator with no API key needed; 7-day staging test key with no credit card at [axlemile.com/start](https://www.axlemile.com/start); Starter Annual $490/yr, Starter + 48-Hr Done-For-You Staging Install $789 [$299 setup + $490/yr], Pro Annual $990/yr [$1,489 Multi-Yard DFY], Agency 5-Site Bundle $990/yr, always 0% per-order fees and a 30-day 100% money-back guarantee)
 
 ## What It Does
